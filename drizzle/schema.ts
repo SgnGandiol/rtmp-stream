@@ -4,6 +4,7 @@ import {
   mysqlTable,
   text,
   timestamp,
+  tinyint,
   varchar,
 } from "drizzle-orm/mysql-core";
 
@@ -40,6 +41,13 @@ export const streams = mysqlTable("streams", {
   streamKey: varchar("streamKey", { length: 64 }).notNull().unique(),
   status: mysqlEnum("status", ["active", "inactive"]).default("active").notNull(),
   userId: int("userId").notNull(),
+  // Real-time stats
+  isLive: tinyint("isLive").default(0).notNull(),
+  currentViewers: int("currentViewers").default(0).notNull(),
+  bitrate: int("bitrate").default(0).notNull(),
+  resolution: varchar("resolution", { length: 20 }),
+  frameRate: int("frameRate"),
+  lastPublishAt: timestamp("lastPublishAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -71,7 +79,23 @@ export type StreamHistory = typeof streamHistory.$inferSelect;
 export type InsertStreamHistory = typeof streamHistory.$inferInsert;
 
 /**
- * Invitations table
+ * Stream statistics history
+ * Records viewer count, bitrate, and stream health metrics
+ */
+export const streamStats = mysqlTable("stream_stats", {
+  id: int("id").autoincrement().primaryKey(),
+  streamId: int("streamId").notNull(),
+  viewers: int("viewers").default(0).notNull(),
+  bitrate: int("bitrate").default(0).notNull(),
+  resolution: varchar("resolution", { length: 20 }),
+  frameRate: int("frameRate"),
+  recordedAt: timestamp("recordedAt").defaultNow().notNull(),
+});
+
+export type StreamStats = typeof streamStats.$inferSelect;
+export type InsertStreamStats = typeof streamStats.$inferInsert;
+
+/**
  * Admin-generated invitation links with pre-assigned roles.
  * Tokens expire after 48h. Status: pending -> accepted | revoked | expired.
  */

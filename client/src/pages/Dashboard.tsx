@@ -3,6 +3,7 @@ import { DeleteConfirmModal } from "@/components/DeleteConfirmModal";
 import { HistoryModal } from "@/components/HistoryModal";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StreamModal } from "@/components/StreamModal";
+import { StreamStats } from "@/components/StreamStats";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -58,6 +59,12 @@ type Stream = {
   createdAt: Date;
   updatedAt: Date;
   userId: number;
+  isLive: number;
+  currentViewers: number;
+  bitrate: number;
+  resolution: string | null;
+  frameRate: number | null;
+  lastPublishAt: Date | null;
 };
 
 export default function Dashboard() {
@@ -76,7 +83,11 @@ export default function Dashboard() {
   const [historyStream, setHistoryStream] = useState<{ id: number; name: string } | null>(null);
 
   // Data
-  const { data: streams, isLoading, refetch } = trpc.streams.list.useQuery({ filter });
+  const {
+    data: streams,
+    isLoading,
+    refetch,
+  } = trpc.streams.list.useQuery({ filter }, { refetchInterval: 5000 });
   const toggleMutation = trpc.streams.toggleStatus.useMutation({
     onSuccess: (data) => {
       const status = data?.status === "active" ? "activé" : "désactivé";
@@ -137,6 +148,7 @@ export default function Dashboard() {
       total: all.length,
       active: all.filter((s) => s.status === "active").length,
       inactive: all.filter((s) => s.status === "inactive").length,
+      live: all.filter((s) => s.isLive).length,
     };
   }, [streams]);
 
@@ -167,8 +179,10 @@ export default function Dashboard() {
 
             <div className="flex items-center gap-3">
               <div className="hidden sm:flex items-center gap-2 text-sm">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-muted-foreground">{stats.active} actif{stats.active > 1 ? "s" : ""}</span>
+                <div className={cn("w-2 h-2 rounded-full", stats.live > 0 ? "bg-red-500 animate-pulse" : "bg-emerald-400")} />
+                <span className="text-muted-foreground">
+                  {stats.live > 0 ? `${stats.live} live` : `${stats.active} actif${stats.active > 1 ? "s" : ""}`}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 {user?.role === "admin" && (
@@ -202,7 +216,7 @@ export default function Dashboard() {
 
       <main className="container py-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             {
               label: "Total flux",
@@ -213,6 +227,15 @@ export default function Dashboard() {
               border: "border-blue-500/20",
               active: filter === "all",
               onClick: () => setFilter("all"),
+            },
+            {
+              label: "En direct",
+              value: stats.live,
+              icon: Radio,
+              color: "text-red-400",
+              bg: "bg-red-500/10",
+              border: "border-red-500/20",
+              active: false,
             },
             {
               label: "Actifs",
@@ -239,9 +262,11 @@ export default function Dashboard() {
               key={stat.label}
               onClick={stat.onClick}
               className={cn(
-                "bg-card border rounded-xl p-4 text-left transition-all hover:border-primary/40 cursor-pointer",
-                stat.active ? "border-primary/40 ring-1 ring-primary/20" : "border-border"
+                "bg-card border rounded-xl p-4 text-left transition-all hover:border-primary/40",
+                stat.active ? "border-primary/40 ring-1 ring-primary/20" : "border-border",
+                stat.onClick ? "cursor-pointer" : "cursor-default"
               )}
+              disabled={!stat.onClick}
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -352,6 +377,9 @@ export default function Dashboard() {
                     </TableHead>
                     <TableHead className="text-muted-foreground font-medium">Statut</TableHead>
                     <TableHead className="text-muted-foreground font-medium hidden lg:table-cell">
+                      Statistiques
+                    </TableHead>
+                    <TableHead className="text-muted-foreground font-medium hidden lg:table-cell">
                       URL RTMP
                     </TableHead>
                     <TableHead className="text-muted-foreground font-medium hidden xl:table-cell">
@@ -386,7 +414,17 @@ export default function Dashboard() {
                       </TableCell>
 
                       <TableCell>
-                        <StatusBadge status={stream.status} />
+                        <StatusBadge status={stream.status} isLive={!!stream.isLive} />
+                      </TableCell>
+
+                      <TableCell className="hidden lg:table-cell">
+                        <StreamStats
+                          isLive={!!stream.isLive}
+                          currentViewers={stream.currentViewers}
+                          bitrate={stream.bitrate}
+                          resolution={stream.resolution ?? undefined}
+                          frameRate={stream.frameRate ?? undefined}
+                        />
                       </TableCell>
 
                       <TableCell className="hidden lg:table-cell">

@@ -6,27 +6,41 @@ interface StatusBadgeProps {
   className?: string;
 }
 
-export function StatusBadge({ status, showPulse = true, className }: StatusBadgeProps) {
-  const isActive = status === "active";
+export function StatusBadge({
+  status,
+  isLive,
+}: {
+  status: "active" | "inactive";
+  isLive?: boolean;
+}) {
+  if (isLive) {
+    return (
+      <div className="flex items-center gap-2">
+        <div className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+        </div>
+        <span className="text-xs font-medium text-red-400">Live</span>
+      </div>
+    );
+  }
 
   return (
-    <span
+    <div
       className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold",
-        isActive
-          ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-          : "bg-slate-500/10 text-slate-400 border border-slate-500/20",
-        className
+        "flex items-center gap-2",
+        status === "active" ? "text-emerald-400" : "text-slate-400"
       )}
     >
-      <span
+      <div
         className={cn(
-          "w-1.5 h-1.5 rounded-full",
-          isActive ? "bg-emerald-400" : "bg-slate-500",
-          isActive && showPulse && "animate-pulse"
+          "w-2 h-2 rounded-full",
+          status === "active" ? "bg-emerald-400" : "bg-slate-400"
         )}
       />
-      {isActive ? "Actif" : "Inactif"}
-    </span>
+      <span className="text-xs font-medium capitalize">
+        {status === "active" ? "Actif" : "Inactif"}
+      </span>
+    </div>
   );
 }

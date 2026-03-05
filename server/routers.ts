@@ -9,9 +9,11 @@ import { publicProcedure, router } from "./_core/trpc";
 import { getUserByLocalLogin } from "./db";
 import { streamsRouter } from "./routers/streams";
 import { usersRouter } from "./routers/users";
+import { webhookRouter } from "./routers/webhook";
 
 export const appRouter = router({
   system: systemRouter,
+  webhook: webhookRouter,
 
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),
